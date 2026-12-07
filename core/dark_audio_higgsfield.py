@@ -65,9 +65,14 @@ MODELOS_HIGGSFIELD_AUDIO = {
         "max_chars": 5000,
         "latencia_estimada_s": 60,
         "idiomas": ["pt-BR", "pt-PT", "en-US", "es", "fr", "de", "ja", "zh"],
-        "use_free_gens": True,            # tentar geração gratuita primeiro
+        # NOTA: use_free_gens NÃO é suportado para seed_audio.
+        # Free generations do Higgsfield são apenas para Isekai (cameo).
+        # seed_audio REQUER créditos pagos. Com 0 créditos → fallback automático.
+        "use_free_gens": False,
+        "requer_creditos": True,
         "qualidade": 9,
-        "recomendado_para": "todos os canais DARK STUDIO"
+        "status_atual": "indisponível (plano free — sem créditos de áudio)",
+        "recomendado_para": "todos os canais DARK STUDIO quando créditos disponíveis"
     }
 }
 
@@ -295,10 +300,17 @@ def construir_contrato_mcp_audio(
             "tool": "mcp__Higgsfield__generate_audio",
             "text": script,
             "voice_id": voice_id,
+            "voice_type": "preset",
             "model": "seed_audio",
-            "use_free_gens": True,
-            "max_credits": 0,
+            # NOTA: use_free_gens=True NÃO funciona para seed_audio (apenas Isekai).
+            # seed_audio requer créditos pagos. Com 0 créditos → erro de faturamento.
+            # Orquestrador deve detectar erro e ativar fallback edge-tts.
+            "use_unlim": False,  # usar créditos (não free_gens)
         },
+        "aviso_creditos": (
+            "seed_audio REQUER créditos Higgsfield (plano pago). "
+            "Com 0 créditos a chamada MCP falhará — fallback automático para edge-tts."
+        ),
         "params_fallback_edgetts": {
             "tool": "edge-tts (dark_tube_engine/core/tts_engine.py)",
             "voice_id": edge_voice,
@@ -356,10 +368,11 @@ CONTRATO_HIGGSFIELD_AUDIO = {
     },
 
     "regras_cascata": [
-        "1. Tentar Higgsfield seed_audio com use_free_gens=True",
-        "2. Se falhar (0 free_gens ou erro API): usar edge-tts (online, grátis)",
-        "3. Se edge-tts falhar (sem rede): usar espeak-ng local (offline, grátis)",
+        "1. Tentar Higgsfield seed_audio (REQUER créditos pagos; sem use_free_gens)",
+        "2. Se falhar (0 créditos, erro de faturamento): usar edge-tts (online, grátis, ilimitado)",
+        "3. Se edge-tts falhar (sem rede): usar espeak-ng local (offline, grátis, sempre disponível)",
         "4. Se tudo falhar: retornar erro com script salvo para retry manual",
+        "NOTA 2026-12: Higgsfield free_gens só para Isekai/cameo; seed_audio = pago",
     ],
 
     "integracao_dark_manager": {
